@@ -1,6 +1,6 @@
 ,MAE (kWh),RMSE (kWh),MAPE (%),R2
-Mean baseline,8.693,10.822,123.634,0.058
-Hourly-profile baseline,1.096,1.649,7.223,0.978
-Yesterday baseline,2.982,5.52,20.004,0.755
-Random Forest,1.067,1.635,7.076,0.978
-Random Forest + lag_24,1.348,2.063,8.965,0.966
+Mean baseline,19.98,23.621,47.537,-0.601
+Hourly-profile baseline,18.34,20.564,39.872,-0.213
+Yesterday baseline,4.797,6.861,10.517,0.865
+Random Forest,18.281,20.502,39.744,-0.206
+Random Forest + lag_24,5.285,7.497,11.305,0.839

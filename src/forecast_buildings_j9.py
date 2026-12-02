@@ -104,8 +104,11 @@ df["b_mean"] = df["b_mean"].fillna(df["b_mean"].mean())
 df["scaled"] = df["consumption_kwh"] / df["b_mean"]
 df["hour_sin"] = np.sin(df["hour"] / 24 * 2 * np.pi)
 df["hour_cos"] = np.cos(df["hour"] / 24 * 2 * np.pi)
-df["temperature_scaled"] = (df["temperature_c"] - df["temperature_c"].mean()) / df["temperature_c"].std()
-df["humidity_scaled"] = (df["humidity_pct"] - df["humidity_pct"].mean()) / df["humidity_pct"].std()
+# Fit weather scaling on training observations only to avoid test-period leakage.
+train_temperature = df.loc[df["timestamp"] < split_date, "temperature_c"]
+train_humidity = df.loc[df["timestamp"] < split_date, "humidity_pct"]
+df["temperature_scaled"] = (df["temperature_c"] - train_temperature.mean()) / train_temperature.std()
+df["humidity_scaled"] = (df["humidity_pct"] - train_humidity.mean()) / train_humidity.std()
 feature_channels = ["scaled", "hour_sin", "hour_cos", "is_weekend",
                     "temperature_scaled", "humidity_scaled"]
 
@@ -130,9 +133,10 @@ lstm.compile(optimizer="adam", loss="mse")
 lstm.fit(X, y, epochs=5, batch_size=256, verbose=2)
 
 # ---------- 6. Recursive, no-leakage forecast loop ----------
-history_actual = df.set_index(["building_id", "timestamp"])["consumption_kwh"]
+history_actual_full = df.set_index(["building_id", "timestamp"])["consumption_kwh"]
+history_actual = df.loc[df["timestamp"] < split_date].set_index(["building_id", "timestamp"])["consumption_kwh"]
 rf_known = {bid: history_actual.loc[bid].copy() for bid in BUILDING_IDS}
-lstm_known_scaled = {bid: df[df.building_id == bid].set_index("timestamp")["scaled"].copy()
+lstm_known_scaled = {bid: df[(df.building_id == bid) & (df.timestamp < split_date)].set_index("timestamp")["scaled"].copy()
                     for bid in BUILDING_IDS}
 b_mean_map = df.drop_duplicates("building_id").set_index("building_id")["b_mean"]
 static_lookup = meta.set_index("building_id")
@@ -170,7 +174,7 @@ for t in horizon_hours:
         lstm_known_scaled[bid].loc[t] = lstm_pred_scaled
         lstm_pred = lstm_pred_scaled * b_mean_map.loc[bid]
 
-        actual_val = history_actual.get((bid, t), np.nan)
+        actual_val = history_actual_full.get((bid, t), np.nan)
         results[bid]["actual"].append(round(float(actual_val), 2) if pd.notna(actual_val) else None)
         results[bid]["rf_pred"].append(round(float(rf_pred), 2))
         results[bid]["lstm_pred"].append(round(float(lstm_pred), 2))

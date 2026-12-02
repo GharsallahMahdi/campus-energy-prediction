@@ -1,7 +1,7 @@
 ,MAE (kWh),RMSE (kWh),MAPE (%),MAPE excl. rows,R2
-RF oracle (uses real recent data) - next 24h,1.845,2.859,8.403,5.0,0.969
-RF oracle (uses real recent data) - next 7 days,1.963,3.309,9.062,50.0,0.954
-"Random Forest (genuine, no leakage) - next 24h",1.827,2.837,8.337,5.0,0.969
-"Random Forest (genuine, no leakage) - next 7 days",2.048,3.653,9.289,50.0,0.944
-"LSTM (genuine, no leakage) - next 24h",2.033,3.227,9.814,5.0,0.96
-"LSTM (genuine, no leakage) - next 7 days",4.038,7.333,18.982,50.0,0.775
+RF oracle (uses real recent data) - next 24h,3.534,4.689,8.063,5.0,0.932
+RF oracle (uses real recent data) - next 7 days,3.924,6.159,8.764,33.0,0.878
+"Random Forest (genuine, no leakage) - next 24h",3.489,4.617,8.008,5.0,0.934
+"Random Forest (genuine, no leakage) - next 7 days",4.001,6.413,8.933,33.0,0.868
+"LSTM (genuine, no leakage) - next 24h",4.709,6.469,10.799,5.0,0.87
+"LSTM (genuine, no leakage) - next 7 days",12.884,17.006,28.25,33.0,0.073

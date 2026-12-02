@@ -170,7 +170,11 @@ df["b_mean"] = df["b_mean"].fillna(df["b_mean"].mean())
 df["scaled"] = df["consumption_kwh"] / df["b_mean"]
 df["hour_sin"] = np.sin(df["hour"] / 24 * 2 * np.pi)
 df["hour_cos"] = np.cos(df["hour"] / 24 * 2 * np.pi)
-df["temperature_scaled"] = (df["temperature_c"] - df["temperature_c"].mean()) / df["temperature_c"].std()
+# Fit weather scaling on training observations only to avoid test-period leakage.
+train_temperature = df.loc[df["timestamp"] < split_date, "temperature_c"]
+train_temp_mean = train_temperature.mean()
+train_temp_std = train_temperature.std()
+df["temperature_scaled"] = (df["temperature_c"] - train_temp_mean) / train_temp_std
 
 
 def make_multivariate_sequences(frame, building_ids):
@@ -207,9 +211,9 @@ lstm.fit(X_train_lstm, y_train_lstm, epochs=5, batch_size=512, verbose=2)
 print("Running the recursive (hour-by-hour, no-leakage) forecast for both models...")
 
 horizon_hours = pd.date_range(split_date, periods=TEST_DAYS * 24, freq="h")
-history_actual = df.set_index(["building_id", "timestamp"])["consumption_kwh"]
+history_actual = df.loc[df["timestamp"] < split_date].set_index(["building_id", "timestamp"])["consumption_kwh"]
 rf_known = {bid: history_actual.loc[bid].copy() for bid in all_ids}
-lstm_known_scaled = {bid: df[df.building_id == bid].set_index("timestamp")["scaled"].copy()
+lstm_known_scaled = {bid: df[(df.building_id == bid) & (df.timestamp < split_date)].set_index("timestamp")["scaled"].copy()
                     for bid in all_ids}
 b_mean_map = df.drop_duplicates("building_id").set_index("building_id")["b_mean"]
 

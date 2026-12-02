@@ -18,6 +18,12 @@ const btnViewForecast = document.getElementById('btn-view-forecast');
 const btnViewForecast24 = document.getElementById('btn-view-forecast24');
 const btnViewInsights = document.getElementById('btn-view-insights');
 const btnViewPerformance = document.getElementById('btn-view-performance');
+const btnViewAsk = document.getElementById('btn-view-ask');
+const askPanel = document.getElementById('ask-panel');
+const askInput = document.getElementById('ask-input');
+const askSubmit = document.getElementById('ask-submit');
+const askSuggestions = document.getElementById('ask-suggestions');
+const askAnswerBox = document.getElementById('ask-answer-box');
 const performancePanel = document.getElementById('performance-panel');
 const perfSimTables = document.getElementById('perf-sim-tables');
 const perfAshraeNote = document.getElementById('perf-ashrae-note');
@@ -130,13 +136,14 @@ detailClose.addEventListener('click', () => {
 });
 
 // ---------- View switching ----------
-const allViewBtns = [btnViewProfile, btnViewHistory, btnViewForecast24, btnViewForecast, btnViewInsights, btnViewPerformance];
+const allViewBtns = [btnViewProfile, btnViewHistory, btnViewForecast24, btnViewForecast, btnViewInsights, btnViewPerformance, btnViewAsk];
 btnViewProfile.addEventListener('click', () => { view = 'profile'; setActive(allViewBtns, btnViewProfile); render(); });
 btnViewHistory.addEventListener('click', () => { view = 'history'; setActive(allViewBtns, btnViewHistory); render(); });
 btnViewForecast24.addEventListener('click', () => { view = 'forecast24'; setActive(allViewBtns, btnViewForecast24); render(); });
 btnViewForecast.addEventListener('click', () => { view = 'forecast'; setActive(allViewBtns, btnViewForecast); render(); });
 btnViewInsights.addEventListener('click', () => { view = 'insights'; setActive(allViewBtns, btnViewInsights); render(); });
 btnViewPerformance.addEventListener('click', () => { view = 'performance'; setActive(allViewBtns, btnViewPerformance); render(); });
+btnViewAsk.addEventListener('click', () => { view = 'ask'; setActive(allViewBtns, btnViewAsk); render(); });
 btnWeekday.addEventListener('click', () => { dayType = 'weekday'; setActive([btnWeekday, btnWeekend], btnWeekday); render(); });
 btnWeekend.addEventListener('click', () => { dayType = 'weekend'; setActive([btnWeekday, btnWeekend], btnWeekend); render(); });
 
@@ -165,21 +172,24 @@ function render() {
 
   const isInsights = view === 'insights';
   const isPerformance = view === 'performance';
-  const isChartView = !isInsights && !isPerformance;
+  const isAsk = view === 'ask';
+  const isChartView = !isInsights && !isPerformance && !isAsk;
   chart.style.display = isChartView ? 'block' : 'none';
   chartLegend.style.display = isChartView ? 'flex' : 'none';
   insightsPanel.classList.toggle('show', isInsights);
   performancePanel.classList.toggle('show', isPerformance);
-  // Insights/Performance views don't need the per-hour alert box - the
-  // insight summary already covers anomaly status in context.
-  if (isInsights || isPerformance) alertBox.classList.remove('show');
+  askPanel.classList.toggle('show', isAsk);
+  // Insights/Performance/Ask views don't need the per-hour alert box -
+  // the insight summary already covers anomaly status in context.
+  if (isInsights || isPerformance || isAsk) alertBox.classList.remove('show');
 
   if (view === 'profile') drawProfile(e);
   else if (view === 'history') drawHistory(e);
   else if (view === 'forecast24') drawForecast(e, true);
   else if (view === 'forecast') drawForecast(e, false);
   else if (view === 'insights') drawInsights(e);
-  else drawPerformance(e);
+  else if (view === 'performance') drawPerformance(e);
+  else drawAsk(e);
 }
 
 function drawPerformance(e) {
@@ -430,6 +440,123 @@ function areaPath(arr, xFor, yFor, fill) {
 }
 
 // ---------- Load data ----------
+// ---------------------------------------------------------------
+// Ask a question: a free-text box that matches common question types
+// to real answers pulled from this entity's own data (alerts, costs,
+// forecasts, peak usage, model accuracy). This is a RULE-BASED matcher,
+// not a general AI model - deliberately, since the dashboard is a
+// static site with no backend to safely hold an API key. It is honest
+// about what it can and can't answer.
+// ---------------------------------------------------------------
+const ASK_SUGGESTIONS = [
+  'Why is this flagged?',
+  "What's the forecast for tomorrow?",
+  'What is the peak usage time?',
+  'How much did anomalies cost?',
+  'Which model is more accurate?',
+  'Any energy-saving suggestions?',
+];
+
+function drawAsk(e) {
+  askSuggestions.innerHTML = ASK_SUGGESTIONS.map(q =>
+    `<span class="ask-chip" data-q="${q.replace(/"/g, '&quot;')}">${q}</span>`
+  ).join('');
+  askSuggestions.querySelectorAll('.ask-chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      askInput.value = chip.dataset.q;
+      answerQuestion(e, chip.dataset.q);
+    });
+  });
+  askAnswerBox.textContent = `Ask me something about ${e.name}'s alerts, costs, forecasts, peak usage, or model accuracy.`;
+  askAnswerBox.classList.remove('no-match');
+}
+
+function answerQuestion(e, text) {
+  const q = text.toLowerCase().trim();
+  if (!q) return;
+
+  // Cost questions (check before generic anomaly match, since "cost" and
+  // "anomaly" questions often share words like "extra" or "flagged")
+  if (/\b(cost|money|spend|spent|rmb|\u00a5|expensive|price|bill)\b/.test(q)) {
+    const cost = e.total_extra_cost_rmb || 0;
+    const count = e.insight ? e.insight.anomaly_count : (e.alert_count || 0);
+    respond(count > 0
+      ? `${e.name} has had ${count} flagged anomaly hour(s) recently, with an estimated extra cost of \u00a5${cost.toFixed(2)}.`
+      : `${e.name} has no flagged anomalies recently, so no estimated extra cost.`);
+    return;
+  }
+
+  // Anomaly / why-flagged questions
+  if (/\b(why|anomal|flag|alert|problem|wrong|issue|unusual)\b/.test(q)) {
+    respond(e.alert_message
+      ? e.alert_message
+      : `No anomalies are currently flagged for ${e.name}.`);
+    return;
+  }
+
+  // Model accuracy / comparison questions
+  if (/\b(accura|better|which model|compare|mape|r2|r\u00b2|best model)\b/.test(q)) {
+    if (!e.model_performance || !e.model_performance.next_7_days) {
+      respond(`No model performance data is available for ${e.name} yet.`);
+      return;
+    }
+    const rows = e.model_performance.next_7_days;
+    const best = rows.reduce((a, b) => (a.MAE < b.MAE ? a : b));
+    const lines = rows.map(r => `${r.model}: MAE ${r.MAE.toFixed(2)} kWh, R\u00b2 ${r.R2.toFixed(3)}`).join('; ');
+    respond(`Over the next 7 days for ${e.name}, ${best.model} is more accurate (lowest error). Full comparison: ${lines}.`);
+    return;
+  }
+
+  // Suggestion / energy-saving questions
+  if (/\b(suggest|recommend|save|reduce|tip|advice|improve)\b/.test(q)) {
+    respond(e.insight
+      ? e.insight.load_shift_suggestion
+      : `No suggestions available for ${e.name} yet.`);
+    return;
+  }
+
+  // Peak usage questions
+  if (/\b(peak|busiest|highest|most usage|when.*most)\b/.test(q)) {
+    if (!e.insight) { respond(`No peak-usage data available for ${e.name} yet.`); return; }
+    respond(`${e.name}'s typical peak load is around ${e.insight.peak_label}.`);
+    return;
+  }
+
+  // Forecast questions (checked after the more specific categories above,
+  // since words like "next" can appear in other question types too)
+  if (/\b(forecast|predict|tomorrow|next\s*(24|7|day|hour|week))\b/.test(q)) {
+    if (!e.forecast) { respond(`No forecast is available for ${e.name}.`); return; }
+    const idx24 = data.first_24h_index != null ? data.first_24h_index : 23;
+    const rfNext = e.forecast.rf_pred[0];
+    const rfTomorrow = e.forecast.rf_pred[Math.min(idx24, e.forecast.rf_pred.length - 1)];
+    respond(`Random Forest predicts about ${rfNext.toFixed(1)} kWh for the next hour, and roughly `
+      + `${rfTomorrow.toFixed(1)} kWh by this time tomorrow, for ${e.name}. `
+      + `See the "24h forecast" or "7-day forecast" tabs for the full curve.`);
+    return;
+  }
+
+  // No match
+  askAnswerBox.classList.add('no-match');
+  askAnswerBox.textContent = `I can answer questions about alerts/anomalies, cost, forecasts, peak usage, `
+    + `energy-saving suggestions, or model accuracy - try rephrasing, or click one of the suggestions above.`;
+
+  function respond(text) {
+    askAnswerBox.classList.remove('no-match');
+    askAnswerBox.textContent = text;
+  }
+}
+
+askSubmit.addEventListener('click', () => {
+  const e = data.entities[currentId];
+  answerQuestion(e, askInput.value);
+});
+askInput.addEventListener('keydown', (ev) => {
+  if (ev.key === 'Enter') {
+    const e = data.entities[currentId];
+    answerQuestion(e, askInput.value);
+  }
+});
+
 fetch('data.json')
   .then(res => res.json())
   .then(json => { data = json; renderMarkers(); })

@@ -35,6 +35,7 @@
         <button class="view-btn" id="btn-view-forecast">7-day forecast</button>
         <button class="view-btn" id="btn-view-insights">Insights</button>
         <button class="view-btn" id="btn-view-performance">Model performance</button>
+        <button class="view-btn" id="btn-view-ask">Ask a question</button>
       </div>
 
       <div class="day-row" id="day-row">
@@ -82,6 +83,16 @@
         <h3 class="perf-heading">Validated on real data (ASHRAE / BDG2)</h3>
         <p class="perf-note" id="perf-ashrae-note"></p>
         <div id="perf-ashrae-table"></div>
+      </div>
+
+      <div class="ask-panel" id="ask-panel">
+        <p class="perf-note">Ask about alerts, costs, forecasts, peak usage, or model accuracy for this building/room. Try: "why is this flagged", "what's tomorrow's forecast", "peak usage time", "is it an anomaly today".</p>
+        <div class="ask-input-row">
+          <input type="text" id="ask-input" placeholder="Type a question...">
+          <button id="ask-submit">Ask</button>
+        </div>
+        <div class="ask-suggestions" id="ask-suggestions"></div>
+        <div class="ask-answer-box" id="ask-answer-box"></div>
       </div>
     </div>
   </div>

@@ -1,9 +1,9 @@
 building_id,model,horizon,MAE_kWh,RMSE_kWh,MAPE_pct,R2
-J,Random Forest,next_24h,1.867,2.923,5.98,0.986
-J,Random Forest,next_7_days,3.371,5.455,14.55,0.948
-J,LSTM,next_24h,7.731,9.589,34.05,0.845
-J,LSTM,next_7_days,16.013,21.573,83.77,0.183
-9,Random Forest,next_24h,1.005,1.17,5.97,0.982
-9,Random Forest,next_7_days,1.403,1.922,8.13,0.946
-9,LSTM,next_24h,4.082,5.771,18.11,0.557
-9,LSTM,next_7_days,8.478,12.078,43.83,-1.14
+J,Random Forest,next_24h,5.772,7.674,7.29,0.755
+J,Random Forest,next_7_days,6.425,8.432,9.11,0.768
+J,LSTM,next_24h,21.68,26.524,27.14,-1.925
+J,LSTM,next_7_days,39.038,44.305,53.14,-5.418
+9,Random Forest,next_24h,2.998,4.836,7.67,-1.636
+9,Random Forest,next_7_days,3.348,4.408,8.46,-0.242
+9,LSTM,next_24h,9.402,12.241,23.49,-15.885
+9,LSTM,next_7_days,21.546,23.295,55.18,-33.682
