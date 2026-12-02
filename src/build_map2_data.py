@@ -23,7 +23,7 @@ from pathlib import Path
 import pandas as pd
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
-MAP2_DIR = Path(__file__).resolve().parent.parent / "dashboard-map2"
+MAP2_DIR = Path(__file__).resolve().parent.parent / "dashboard"
 
 BUILDING_IDS = ["J", "9"]
 ROOM_IDS = ["9-101", "9-105", "9-110", "9-115"]
